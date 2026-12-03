@@ -12,6 +12,7 @@
   var draft = null;       // раздаването, което се въвежда
   var installEvent = null;
   var storageOk = true;
+  var wide = matchMedia('(min-width: 820px)');
 
   /* ---------- данни ---------- */
   function load() {
@@ -132,7 +133,7 @@
     var target = store.settings.target;
     var first = 0;
     function input(value, ph, set) {
-      return h('input', { type: 'text', value: value, placeholder: ph, maxlength: 18, oninput: function (e) { set(e.target.value.trim()); } });
+      return h('input', { type: 'text', value: value, placeholder: ph, maxlength: 18, oninput: function (e) { set(e.target.value.trim()); updateDealers(); } });
     }
     var targetRow = h('div', { class: 'seg' }, [101, 151, 301, 501].map(function (t) {
       return btn(t, t === target ? 'on' : '', function (e) {
@@ -141,7 +142,13 @@
       });
     }));
     var dealerSel = h('select', { onchange: function (e) { first = +e.target.value; } },
-      ['Отбор 1 – играч 1', 'Отбор 2 – играч 1', 'Отбор 1 – играч 2', 'Отбор 2 – играч 2'].map(function (l, i) { return h('option', { value: i }, l); }));
+      [0, 1, 2, 3].map(function (i) { return h('option', { value: i }); }));
+    // имената в списъка следват въведеното; без име – „отбор + номер“
+    function updateDealers() {
+      var names = playerOrder({ players: players, teams: [teams[0] || 'Ние', teams[1] || 'Вие'] });
+      Array.prototype.forEach.call(dealerSel.options, function (o, i) { o.textContent = names[i]; });
+    }
+    updateDealers();
 
     return [header('Нова игра', function () { go('home'); }),
       h('main', {},
@@ -333,8 +340,8 @@
           ? 'Поредни карти записва само отборът с най-силната. Провери избора.'
           : 'Карета записва само отборът с най-силното. Провери избора.');
       });
-      announces = h('details', { class: 'card', open: view.annOpen, ontoggle: function (e) { view.annOpen = e.target.open; } },
-        h('summary', {}, 'Анонси и белот', h('small', {}, sum[0] + sum[1] ? '  ' + sum[0] + ' : ' + sum[1] : '  (няма)')),
+      announces = h('details', { class: 'card announces', open: wide.matches || view.annOpen, ontoggle: function (e) { if (!wide.matches) view.annOpen = e.target.open; } },
+        h('summary', { onclick: function (e) { if (wide.matches) e.preventDefault(); } }, 'Анонси и белот', h('small', {}, sum[0] + sum[1] ? '  ' + sum[0] + ' : ' + sum[1] : '  (няма)')),
         h('div', { class: 'ann head' }, h('b', { class: 'team0' }, g.teams[0]), h('span', {}), h('b', { class: 'team1' }, g.teams[1])),
         B.ANNOUNCES.map(function (a) {
           var max = B.announceMax(a, draft.contract);
@@ -354,7 +361,7 @@
         }),
         warnings.map(function (w) { return h('p', { class: 'warn' }, w); }));
     } else if (c) {
-      announces = h('p', { class: 'muted center' }, 'На без коз няма анонси и белот.');
+      announces = h('p', { class: 'card muted center announces' }, 'На без коз няма анонси и белот.');
     }
 
     return [
@@ -365,8 +372,7 @@
           h('h2', {}, 'Кой обяви?'), seg(teamItems, draft.declarer, function (v) { draft.declarer = v; }, 'teams'),
           h('h2', {}, 'Какво?'), contracts,
           seg([[0, 'Без контра'], [1, 'Контра ×2'], [2, 'Реконтра ×4']], draft.double, function (v) { draft.double = v; })),
-        points,
-        announces),
+        points ? h('div', { class: 'calc' }, points, announces) : null),
       h('footer', { class: 'stack' }, preview(g),
         btn('Запиши', 'btn primary big', saveDeal, { disabled: !dealReady() }))
     ];
@@ -594,6 +600,7 @@
     var nodes = [];
     append({ appendChild: function (n) { nodes.push(n); } }, SCREENS[view.name]());
     app.replaceChildren.apply(app, nodes);
+    app.classList.toggle('dealing', view.name === 'deal');
     window.scrollTo(0, y);
     applyWake();
   }
@@ -605,6 +612,7 @@
     else if (e.key === 'Backspace') press('⌫');
   });
   document.addEventListener('visibilitychange', applyWake);
+  wide.addEventListener('change', function () { if (view.name === 'deal') render(); });
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvent = e; });
   window.addEventListener('appinstalled', function () { installEvent = null; toast('Инсталирано!'); });
 
