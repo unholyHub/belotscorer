@@ -56,8 +56,10 @@
   }
 
   /* Суровите точки на двата отбора (карти + анонси + капо). */
-  function rawTotals(deal) {
+  function rawTotals(deal, rules) {
     var c = CONTRACTS[deal.contract];
+    // на без коз някои удвояват и капото: 44 вместо 35
+    var capoBonus = CAPO_BONUS * (rules && rules.ntCapoDouble && deal.contract === 'nt' ? 2 : 1);
     var cards;
     if (deal.capo === 0 || deal.capo === 1) {
       cards = deal.capo === 0 ? [c.cards, 0] : [0, c.cards];
@@ -66,7 +68,7 @@
     }
     return [0, 1].map(function (t) {
       var ann = announcePoints(deal.announces && deal.announces[t], deal.contract);
-      var capo = deal.capo === t ? CAPO_BONUS : 0;
+      var capo = deal.capo === t ? capoBonus : 0;
       return {
         cards: cards[t] * c.factor,
         announces: ann,
@@ -81,7 +83,7 @@
    *       { type:'manual', score:[a,b] }   { type:'pass' }
    * hanging: натрупани висящи точки преди раздаването
    */
-  function scoreDeal(deal, hanging) {
+  function scoreDeal(deal, hanging, rules) {
     hanging = hanging || 0;
     if (deal.type === 'pass') {
       return { score: [0, 0], hanging: hanging, outcome: 'pass', collected: 0, raw: null };
@@ -91,7 +93,7 @@
     }
 
     var c = CONTRACTS[deal.contract];
-    var raw = rawTotals(deal);
+    var raw = rawTotals(deal, rules);
     var d = deal.declarer, o = other(d);
     var mult = MULT[deal.double || 0];
     var td = raw[d].total, to = raw[o].total;
@@ -130,7 +132,7 @@
     var totals = [0, 0], hanging = 0, rows = [], winner = null, waiting = null;
 
     deals.forEach(function (deal) {
-      var r = scoreDeal(deal, hanging);
+      var r = scoreDeal(deal, hanging, settings);
       hanging = r.hanging;
       totals[0] += r.score[0];
       totals[1] += r.score[1];

@@ -40,6 +40,11 @@ assert.deepStrictEqual(score({ capo: 0 }).score, [25, 0]);
 assert.deepStrictEqual(score({ contract: 'nt', capo: 0 }).score, [35, 0]);
 assert.deepStrictEqual(score({ contract: 'at', capo: 1 }).score, [0, 35]);
 assert.deepStrictEqual(score({ contract: 'nt', capo: 0, double: 1 }).score, [70, 0]);
+// капо на без коз по настройка: 35 или 44
+assert.deepStrictEqual(B.scoreDeal(deal({ contract: 'nt', capo: 0 }), 0, { ntCapoDouble: true }).score, [44, 0]);
+assert.deepStrictEqual(B.scoreDeal(deal({ contract: 'nt', capo: 1, double: 1 }), 0, { ntCapoDouble: true }).score, [0, 88]);
+assert.deepStrictEqual(B.scoreDeal(deal({ capo: 0 }), 0, { ntCapoDouble: true }).score, [25, 0]);
+assert.strictEqual(B.replay([deal({ contract: 'nt', capo: 0 })], { ntCapoDouble: true }).totals[0], 44);
 // анонси
 assert.deepStrictEqual(score({ announces: [{ terca: 1, belot: 1 }, {}] }).score, [13, 7]);
 assert.strictEqual(B.announcePoints({ kareJ: 1, belot: 1 }, 'nt'), 0);

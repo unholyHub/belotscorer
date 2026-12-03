@@ -6,7 +6,7 @@
   var app = document.getElementById('app');
   var dialog = document.getElementById('dialog');
 
-  var DEFAULTS = { target: 151, capoNoExit: true, wakeLock: true, theme: 'auto' };
+  var DEFAULTS = { target: 151, capoNoExit: true, ntCapoDouble: false, wakeLock: true, theme: 'auto' };
   var store = load();
   var view = { name: 'home' };
   var draft = null;       // раздаването, което се въвежда
@@ -165,7 +165,7 @@
         btn('Започни', 'btn primary big', function () {
           var g = {
             id: uid(), created: Date.now(), teams: [teams[0] || 'Ние', teams[1] || 'Вие'], players: players,
-            target: target, capoNoExit: store.settings.capoNoExit, firstDealer: first, deals: []
+            target: target, capoNoExit: store.settings.capoNoExit, ntCapoDouble: store.settings.ntCapoDouble, firstDealer: first, deals: []
           };
           store.games.unshift(g);
           store.currentId = g.id;
@@ -247,7 +247,7 @@
   }
   function rematch() {
     var old = game();
-    var g = Object.assign({}, old, { id: uid(), created: Date.now(), deals: [], firstDealer: (old.firstDealer + old.deals.length) % 4 });
+    var g = Object.assign({}, old, { id: uid(), created: Date.now(), deals: [], firstDealer: (old.firstDealer + old.deals.length) % 4, ntCapoDouble: store.settings.ntCapoDouble });
     store.games.unshift(g);
     store.currentId = g.id;
     save();
@@ -321,7 +321,7 @@
           ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(function (k) {
             return btn(k, '', function () { press(k); });
           })) : null,
-        h('h3', {}, 'Капо (всички взятки, +90)'),
+        h('h3', {}, 'Капо (всички взятки, +' + (draft.contract === 'nt' && g.ntCapoDouble ? 180 : 90) + ')'),
         seg([[null, 'Няма'], [0, g.teams[0]], [1, g.teams[1]]], draft.capo, function (v) {
           draft.capo = v;
           if (v !== null) { draft.entry = ''; draft.cardPoints = null; }
@@ -400,7 +400,7 @@
       var missing = draft.declarer === null ? 'кой обяви' : !draft.contract ? 'какво е обявено' : 'точките';
       return h('div', { class: 'preview muted' }, 'Избери ' + missing);
     }
-    var r = B.scoreDeal(draft, hangingBefore(g, view.index));
+    var r = B.scoreDeal(draft, hangingBefore(g, view.index), g);
     return h('div', { class: 'preview' },
       h('b', { class: 'team0' }, r.score[0]),
       h('span', {}, OUTCOMES[r.outcome], r.outcome === 'hanging' ? ' (висят ' + r.hanging + ')' : ''),
@@ -514,6 +514,14 @@
       h('main', {},
         h('section', { class: 'card' },
           toggle('capoNoExit', 'С капо не се излиза (за нови игри)'),
+          h('label', {}, 'Капо на без коз (за нови и текущата игра)', h('select', { onchange: function (e) {
+            st.ntCapoDouble = e.target.value === '44';
+            var g = game();
+            if (g && state(g).winner === null) g.ntCapoDouble = st.ntCapoDouble;
+            save();
+          } }, [['35', '35 точки (капото не се удвоява)'], ['44', '44 точки (капото се удвоява)']].map(function (o) {
+            return h('option', { value: o[0], selected: (o[0] === '44') === st.ntCapoDouble }, o[1]);
+          }))),
           toggle('wakeLock', 'Екранът да не изгасва'),
           h('label', {}, 'Тема', h('select', { onchange: function (e) { st.theme = e.target.value; save(); applySettings(); } },
             [['auto', 'Като на устройството'], ['light', 'Светла'], ['dark', 'Тъмна']].map(function (o) {
@@ -561,7 +569,7 @@
     }
     return [header('Точкуване', function () { go('home'); }),
       h('main', {},
-        sec('Точки в раздаване', ['Боя: 162 (16)', 'Всичко коз: 258 (26)', 'Без коз: 130 × 2 = 260 (26)', 'Капо: +90 (не се удвоява от без коз)']),
+        sec('Точки в раздаване', ['Боя: 162 (16)', 'Всичко коз: 258 (26)', 'Без коз: 130 × 2 = 260 (26)', 'Капо: +90; на без коз общо 35 или 44 (избира се в Настройки)']),
         sec('Анонси', ['Терца 20, Кварта 50, Квинта 100', 'Каре 10/Q/K/A 100, каре 9 – 150, каре J – 200', 'Белот (K+Q коз) 20', 'На без коз няма анонси', 'Поредни и карета записва само отборът с най-силните']),
         sec('Изход', ['Изкарана: всеки записва своите точки', 'Вътре: противникът записва всичко', 'Висяща: противникът записва своите, другите остават за победителя в следващото раздаване', 'Контра ×2 / Реконтра ×4: по-силният взима всичко; при равенство всичко виси']),
         sec('Закръгляне', ['Боя: нагоре от 6', 'Всичко коз: нагоре от 4', 'Без коз: нагоре от 5', 'Ако и двата отбора са точно на границата, нагоре отива само по-слабият']),
