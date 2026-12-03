@@ -68,7 +68,7 @@ input[type=text], input[type=number], select { width: 100%; min-height: 46px; pa
 .contracts button.on { border-color: var(--accent); background: var(--btn); font-weight: 700; }
 /* бял фон, за да се виждат черните бои и в тъмна тема */
 .suit img { width: 1.35em; height: 1.35em; padding: 2px; background: #fff; border-radius: 4px; vertical-align: middle; object-fit: contain; }
-.suit-nt img { padding: 0; }
+.suit-nt img, .suit-at img { padding: 0; }
 
 .split { display: flex; gap: 8px; }
 .split button { flex: 1; min-width: 0; border: 2px solid var(--line); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; align-items: center; color: var(--team); }
