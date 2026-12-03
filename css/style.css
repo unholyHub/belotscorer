@@ -135,3 +135,5 @@ dialog > * + * { margin-top: 12px; }
   .calc summary { cursor: default; list-style: none; }
   .calc summary::-webkit-details-marker { display: none; }
 }
+.link { text-decoration: underline; min-height: 32px; padding: 0 4px; }
+.info { align-items: center; }

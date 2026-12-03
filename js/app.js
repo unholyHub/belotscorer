@@ -242,7 +242,8 @@
       h('div', { class: 'info' },
         finished ? null : h('span', {}, '🃏 Раздава: ', h('b', {}, dealerName(g))),
         s.hanging ? h('span', { class: 'hang' }, 'Висящи: ' + s.hanging) : null,
-        series[0] + series[1] ? h('span', {}, 'Победи: ' + series.join(' : ')) : null),
+        series[0] + series[1] ? h('span', {}, 'Победи: ' + series.join(' : ')) : null,
+        btn('✏️ Имена', 'link', function () { go('names'); })),
       status,
       h('main', { class: 'has-footer' },
         rows.length ? h('ul', { class: 'history' }, rows) : h('p', { class: 'muted center' }, 'Още няма раздавания.')),
@@ -267,6 +268,37 @@
     store.currentId = g.id;
     save();
     go('game');
+  }
+
+  /* ---------- редакция на имената в текущата игра ---------- */
+  function namesScreen() {
+    var g = game();
+    var teams = g.teams.slice();
+    var players = [0, 1, 2, 3].map(function (i) { return g.players[i] || ''; });
+    function input(value, ph, set, list) {
+      return h('input', { type: 'text', value: value, placeholder: ph, maxlength: 18, list: list,
+        oninput: function (e) { set(e.target.value.trim()); } });
+    }
+    function back() { go('game'); }
+    return [header('Имена', back),
+      h('main', {},
+        h('datalist', { id: 'player-names' }, store.names.map(function (n) { return h('option', { value: n }); })),
+        [0, 1].map(function (t) {
+          return h('section', { class: 'card team' + t },
+            h('label', {}, 'Отбор ' + (t + 1), input(teams[t], t ? 'Вие' : 'Ние', function (v) { teams[t] = v; })),
+            h('div', { class: 'row' },
+              input(players[t], 'Играч 1 (по избор)', function (v) { players[t] = v; }, 'player-names'),
+              input(players[t + 2], 'Играч 2 (по избор)', function (v) { players[t + 2] = v; }, 'player-names')));
+        }),
+        btn('Запази', 'btn primary big', function () {
+          g.teams = [teams[0] || 'Ние', teams[1] || 'Вие'];
+          g.players = players;
+          store.lastSetup = { teams: g.teams.slice(), players: players.slice() };
+          rememberNames(store, players);
+          save();
+          back();
+        }),
+        btn('Отказ', 'btn big', back))];
   }
 
   /* ---------- въвеждане на раздаване ---------- */
@@ -624,7 +656,7 @@
   }
 
   var SCREENS = {
-    home: homeScreen, new: newScreen, game: gameScreen, deal: dealScreen, manual: manualScreen,
+    home: homeScreen, new: newScreen, game: gameScreen, names: namesScreen, deal: dealScreen, manual: manualScreen,
     detail: detailScreen, games: gamesScreen, settings: settingsScreen, rules: rulesScreen
   };
   function render() {
