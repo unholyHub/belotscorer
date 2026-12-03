@@ -24,8 +24,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .top h1 { flex: 1; text-align: center; font-size: 1.1rem; }
 .icon { min-width: 44px; height: 44px; font-size: 1.6rem; border-radius: 10px; display: inline-block; }
 .hero { background: var(--felt); color: #fff; text-align: center; padding: calc(40px + env(safe-area-inset-top)) 16px 32px; border-radius: 0 0 28px 28px; }
-.logo { font-size: 2.6rem; display: flex; justify-content: center; gap: 12px; }
-.logo .red { color: #ff6675; }
+.logo { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; }
+.logo .suit img { width: 46px; height: 46px; padding: 7px; border-radius: 10px; }
 
 main { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 main.has-footer { padding-bottom: 150px; }
@@ -62,10 +62,13 @@ input[type=text], input[type=number], select { width: 100%; min-height: 46px; pa
 
 .contracts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .contracts button { display: flex; flex-direction: column; align-items: center; padding: 6px; border-radius: 12px; border: 2px solid var(--line); }
-.contracts .suit { font-size: 1.7rem; line-height: 1.2; }
+.contracts .suit { display: flex; align-items: center; justify-content: center; height: 40px; }
+.contracts .suit img { width: 34px; height: 34px; }
+.contracts .suit-nt img, .contracts .suit-at img { width: auto; height: 40px; }
 .contracts button.on { border-color: var(--accent); background: var(--btn); font-weight: 700; }
-.suit { font-weight: 700; }
-.suit.red { color: var(--red); }
+/* бял фон, за да се виждат черните бои и в тъмна тема */
+.suit img { width: 1.35em; height: 1.35em; padding: 2px; background: #fff; border-radius: 4px; vertical-align: middle; object-fit: contain; }
+.suit-nt img { padding: 0; }
 
 .split { display: flex; gap: 8px; }
 .split button { flex: 1; min-width: 0; border: 2px solid var(--line); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; align-items: center; color: var(--team); }

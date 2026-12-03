@@ -86,9 +86,11 @@
     render();
     window.scrollTo(0, 0);
   }
+  function suitIcon(id) {
+    return h('img', { src: 'img/' + id + '.svg', alt: '', draggable: 'false' });
+  }
   function suitSpan(id) {
-    var red = id === 'hearts' || id === 'diamonds';
-    return h('span', { class: 'suit' + (red ? ' red' : '') }, B.CONTRACTS[id].short);
+    return h('span', { class: 'suit suit-' + id, title: B.CONTRACTS[id].label }, suitIcon(id));
   }
   function header(title, back, right) {
     return h('header', { class: 'top' },
@@ -109,7 +111,7 @@
     var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     return [
       h('div', { class: 'hero' },
-        h('div', { class: 'logo' }, h('span', {}, '♠'), h('span', { class: 'red' }, '♥'), h('span', { class: 'red' }, '♦'), h('span', {}, '♣')),
+        h('div', { class: 'logo' }, ['spades', 'hearts', 'diamonds', 'clubs'].map(suitSpan)),
         h('h1', {}, 'Белот Брояч')),
       h('main', {},
         cur && state(cur).winner === null ? btn('Продължи: ' + cur.teams.join(' – ') + '  ' + state(cur).totals.join(':'), 'btn primary big', function () { go('game'); }) : null,
