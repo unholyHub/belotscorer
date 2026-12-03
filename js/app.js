@@ -20,7 +20,19 @@
     try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* повредени/недостъпни данни */ }
     data = data && Array.isArray(data.games) ? data : { games: [], currentId: null };
     data.settings = Object.assign({}, DEFAULTS, data.settings);
+    // имената се пазят отделно от игрите, за да остават и след изтриването им
+    if (!Array.isArray(data.names)) {
+      if (data.games[0]) data.lastSetup = { teams: data.games[0].teams.slice(), players: data.games[0].players.slice() };
+      data.names = [];
+      data.games.slice().reverse().forEach(function (g) { rememberNames(data, g.players); });
+    }
     return data;
+  }
+  function rememberNames(data, names) { // най-скоро използваните са отпред
+    names.slice().reverse().forEach(function (n) {
+      if (typeof n !== 'string' || !n) return;
+      data.names = [n].concat(data.names.filter(function (x) { return x !== n; })).slice(0, 30);
+    });
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(store)); storageOk = true; }
@@ -127,13 +139,13 @@
 
   /* ---------- нова игра ---------- */
   function newScreen() {
-    var last = store.games[0];
+    var last = store.lastSetup;
     var teams = last ? last.teams.slice() : ['Ние', 'Вие'];
     var players = last ? last.players.slice() : ['', '', '', ''];
     var target = store.settings.target;
     var first = 0;
-    function input(value, ph, set) {
-      return h('input', { type: 'text', value: value, placeholder: ph, maxlength: 18, oninput: function (e) { set(e.target.value.trim()); updateDealers(); } });
+    function input(value, ph, set, list) {
+      return h('input', { type: 'text', value: value, placeholder: ph, maxlength: 18, list: list, oninput: function (e) { set(e.target.value.trim()); updateDealers(); } });
     }
     var targetRow = h('div', { class: 'seg' }, [101, 151, 301, 501].map(function (t) {
       return btn(t, t === target ? 'on' : '', function (e) {
@@ -152,12 +164,13 @@
 
     return [header('Нова игра', function () { go('home'); }),
       h('main', {},
+        h('datalist', { id: 'player-names' }, store.names.map(function (n) { return h('option', { value: n }); })),
         [0, 1].map(function (t) {
           return h('section', { class: 'card team' + t },
             h('label', {}, 'Отбор ' + (t + 1), input(teams[t], t ? 'Вие' : 'Ние', function (v) { teams[t] = v; })),
             h('div', { class: 'row' },
-              input(players[t], 'Играч 1 (по избор)', function (v) { players[t] = v; }),
-              input(players[t + 2], 'Играч 2 (по избор)', function (v) { players[t + 2] = v; })));
+              input(players[t], 'Играч 1 (по избор)', function (v) { players[t] = v; }, 'player-names'),
+              input(players[t + 2], 'Играч 2 (по избор)', function (v) { players[t + 2] = v; }, 'player-names')));
         }),
         h('section', { class: 'card' },
           h('h2', {}, 'Играе се до'), targetRow,
@@ -169,6 +182,8 @@
           };
           store.games.unshift(g);
           store.currentId = g.id;
+          store.lastSetup = { teams: g.teams.slice(), players: players.slice() };
+          rememberNames(store, players);
           save();
           go('game');
         }))];
@@ -528,6 +543,14 @@
               return h('option', { value: o[0], selected: st.theme === o[0] }, o[1]);
             })))),
         h('section', { class: 'card' },
+          h('h2', {}, 'Имена на играчи'),
+          h('p', { class: 'muted' }, store.names.length ? store.names.join(', ') : 'Няма запазени имена.'),
+          store.names.length ? btn('Изчисти имената', 'btn danger', function () {
+            ask('Изчистване', 'Запазените имена ще бъдат изтрити. Игрите остават.', 'Изчисти', function () {
+              store.names = []; delete store.lastSetup; save(); render();
+            });
+          }) : null),
+        h('section', { class: 'card' },
           h('h2', {}, 'Архив'),
           h('p', { class: 'muted' }, 'Данните са само на това устройство. Свали копие, за да ги прехвърлиш или възстановиш.'),
           h('div', { class: 'row' }, btn('Свали архив', 'btn', exportData), btn('Възстанови', 'btn', function () { file.click(); })),
@@ -556,6 +579,7 @@
       store.games.forEach(function (g) { have[g.id] = true; });
       var added = data.games.filter(function (g) { return !have[g.id]; });
       store.games = store.games.concat(added).sort(function (a, b) { return b.created - a.created; });
+      added.forEach(function (g) { rememberNames(store, g.players); });
       save();
       toast('Добавени игри: ' + added.length);
     }).catch(function () { toast('Файлът не е валиден архив.'); });
