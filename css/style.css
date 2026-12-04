@@ -130,13 +130,19 @@ dialog > * + * { margin-top: 12px; }
 
 /* въвеждане на раздаване: анонсите са до калкулатора */
 .calc { display: flex; flex-direction: column; gap: 12px; }
-.calc .announces { order: -1; border: 2px solid var(--accent); }
+.calc .announces { border: 2px solid var(--accent); }
 @media (min-width: 820px) {
   #app.dealing, #app.dealing footer { max-width: 920px; }
   .calc { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
-  .calc .announces { order: 0; }
-  .calc summary { cursor: default; list-style: none; }
-  .calc summary::-webkit-details-marker { display: none; }
 }
 .link { text-decoration: underline; min-height: 32px; padding: 0 4px; }
 .info { align-items: center; }
+
+/* въвеждане на раздаване на стъпки */
+.steps { display: flex; gap: 6px; list-style: none; }
+.steps li { flex: 1; text-align: center; font-size: .8rem; padding: 6px 2px; border-radius: 10px; background: var(--btn); color: var(--muted); border: 2px solid transparent; }
+.steps li.done { background: var(--felt); color: #fff; }
+.steps li.done::before { content: '✓ '; }
+.steps li.now { border-color: var(--accent); color: var(--text); font-weight: 700; }
+.card[id^="step"] { scroll-margin-top: 12px; }
+.calc .announces { order: 0; }

@@ -311,7 +311,25 @@
     };
     draft.entryTeam = 0;
     draft.entry = d && d.capo === null ? String(Math.round(d.cardPoints)) : '';
-    go('deal', { index: index, annOpen: !!d });
+    // анонсите са отделна стъпка: по подразбиране „Няма“ (при редакция – според записаното)
+    draft.annMode = d && annCount() ? 'some' : 'none';
+    go('deal', { index: index, stage: dealSteps().stage });
+  }
+
+  function annCount() {
+    return [0, 1].reduce(function (n, t) { return n + Object.keys(draft.announces[t] || {}).length; }, 0);
+  }
+
+  // стъпки на въвеждането: всяка се отключва, когато предишната е попълнена
+  function dealSteps() {
+    var k = draft.contract ? B.CONTRACTS[draft.contract] : null;
+    var s = { s1: draft.declarer !== null };
+    s.s2 = s.s1 && !!k;
+    s.s3 = s.s2 && (draft.capo !== null || draft.cardPoints !== null);
+    s.hasAnn = !k || !!k.announces;
+    s.s4 = s.s3 && (!s.hasAnn || draft.annMode === 'none' || (draft.annMode === 'some' && annCount() > 0));
+    s.stage = s.s4 ? 4 : s.s3 ? 3 : s.s2 ? 2 : s.s1 ? 1 : 0;
+    return s;
   }
 
   function syncPoints() {
@@ -321,9 +339,7 @@
     draft.cardPoints = draft.entryTeam === 0 ? v : max - v;
   }
 
-  function dealReady() {
-    return draft.contract && draft.declarer !== null && (draft.capo !== null || draft.cardPoints !== null);
-  }
+  function dealReady() { return dealSteps().s4; }
 
   function dealScreen() {
     var g = game();
@@ -357,8 +373,8 @@
         if (mine === null) return null;
         return t === draft.entryTeam ? mine : c.cards - mine;
       });
-      points = h('section', { class: 'card' },
-        h('h2', {}, 'Точки от картите ', h('small', {}, '(с последно 10, общо ' + c.cards + (c.factor === 2 ? ', удвояват се автоматично' : '') + ')')),
+      points = h('section', { class: 'card', id: 'step3' },
+        h('h2', {}, '3. Точки от картите ', h('small', {}, '(с последно 10, общо ' + c.cards + (c.factor === 2 ? ', удвояват се автоматично' : '') + ')')),
         h('div', { class: 'split' }, [0, 1].map(function (t) {
           return btn([h('span', {}, g.teams[t]), h('b', {}, shown[t] === null ? '?' : shown[t])],
             'team' + t + (draft.entryTeam === t && draft.capo === null ? ' on' : ''), function () {
@@ -377,6 +393,7 @@
         }));
     }
 
+    var st = dealSteps();
     var announces = null;
     if (c && c.announces) {
       var sum = [0, 1].map(function (t) { return B.announcePoints(draft.announces[t], draft.contract); });
@@ -389,39 +406,60 @@
           ? 'Поредни карти записва само отборът с най-силната. Провери избора.'
           : 'Карета записва само отборът с най-силното. Провери избора.');
       });
-      announces = h('details', { class: 'card announces', open: wide.matches || view.annOpen, ontoggle: function (e) { if (!wide.matches) view.annOpen = e.target.open; } },
-        h('summary', { onclick: function (e) { if (wide.matches) e.preventDefault(); } }, 'Анонси и белот', h('small', {}, sum[0] + sum[1] ? '  ' + sum[0] + ' : ' + sum[1] : '  (няма)')),
-        h('div', { class: 'ann head' }, h('b', { class: 'team0' }, g.teams[0]), h('span', {}), h('b', { class: 'team1' }, g.teams[1])),
-        B.ANNOUNCES.map(function (a) {
-          var max = B.announceMax(a, draft.contract);
-          var used = (draft.announces[0][a.id] || 0) + (draft.announces[1][a.id] || 0);
-          function stepper(t) {
-            var n = draft.announces[t][a.id] || 0;
-            return h('div', { class: 'step' },
-              btn('−', '', function () {
-                if (n <= 1) delete draft.announces[t][a.id]; else draft.announces[t][a.id] = n - 1;
-                render();
-              }, { disabled: !n, 'aria-label': 'Махни ' + a.label + ' – ' + g.teams[t] }),
-              h('b', { class: n ? 'set' : '' }, n),
-              btn('+', '', function () { draft.announces[t][a.id] = n + 1; render(); },
-                { disabled: used >= max, 'aria-label': 'Добави ' + a.label + ' – ' + g.teams[t] }));
-          }
-          return h('div', { class: 'ann' }, stepper(0), h('span', {}, a.label, h('small', {}, a.points)), stepper(1));
+      if (draft.annMode === 'some' && !annCount()) warnings.push('Добави поне един анонс или избери „Няма анонси“.');
+      announces = h('section', { class: 'card announces', id: 'step4' },
+        h('h2', {}, '4. Анонси и белот', draft.annMode === 'some' && sum[0] + sum[1] ? h('small', {}, '  ' + sum[0] + ' : ' + sum[1]) : null),
+        seg([['none', 'Няма анонси'], ['some', 'Има анонси']], draft.annMode, function (v) {
+          draft.annMode = v;
+          if (v === 'none') draft.announces = [{}, {}];
         }),
-        warnings.map(function (w) { return h('p', { class: 'warn' }, w); }));
+        draft.annMode === 'some' ? [
+          h('div', { class: 'ann head' }, h('b', { class: 'team0' }, g.teams[0]), h('span', {}), h('b', { class: 'team1' }, g.teams[1])),
+          B.ANNOUNCES.map(function (a) {
+            var max = B.announceMax(a, draft.contract);
+            var used = (draft.announces[0][a.id] || 0) + (draft.announces[1][a.id] || 0);
+            function stepper(t) {
+              var n = draft.announces[t][a.id] || 0;
+              return h('div', { class: 'step' },
+                btn('−', '', function () {
+                  if (n <= 1) delete draft.announces[t][a.id]; else draft.announces[t][a.id] = n - 1;
+                  render();
+                }, { disabled: !n, 'aria-label': 'Махни ' + a.label + ' – ' + g.teams[t] }),
+                h('b', { class: n ? 'set' : '' }, n),
+                btn('+', '', function () { draft.announces[t][a.id] = n + 1; render(); },
+                  { disabled: used >= max, 'aria-label': 'Добави ' + a.label + ' – ' + g.teams[t] }));
+            }
+            return h('div', { class: 'ann' }, stepper(0), h('span', {}, a.label, h('small', {}, a.points)), stepper(1));
+          }),
+          warnings.map(function (w) { return h('p', { class: 'warn' }, w); })] : null);
     } else if (c) {
-      announces = h('p', { class: 'card muted center announces' }, 'На без коз няма анонси и белот.');
+      announces = h('p', { class: 'card muted center announces', id: 'step4' }, 'На без коз няма анонси и белот.');
     }
+
+    // новоотключената стъпка се показва на екрана
+    if (st.stage > (view.stage || 0)) {
+      var target = 'step' + (st.stage + 1);
+      setTimeout(function () { var el = document.getElementById(target); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 0);
+    }
+    view.stage = st.stage;
+
+    var labels = [['Кой', st.s1], ['Какво', st.s2], ['Точки', st.s3]].concat(st.hasAnn ? [['Анонси', st.s4]] : []);
+    var current = labels.findIndex(function (x) { return !x[1]; });
+    var bar = h('ol', { class: 'steps', 'aria-label': 'Стъпки' }, labels.map(function (x, n) {
+      return h('li', { class: x[1] ? 'done' : n === current ? 'now' : '' }, (n + 1) + '. ' + x[0]);
+    }));
 
     return [
       header(view.index === null ? 'Ново раздаване' : 'Редакция на раздаване ' + (view.index + 1),
         function () { go(view.index === null ? 'game' : 'detail', { index: view.index }); }),
       h('main', { class: 'has-footer' },
-        h('section', { class: 'card' },
-          h('h2', {}, 'Кой обяви?'), seg(teamItems, draft.declarer, function (v) { draft.declarer = v; }, 'teams'),
-          h('h2', {}, 'Какво?'), contracts,
-          seg([[0, 'Без контра'], [1, 'Контра ×2'], [2, 'Реконтра ×4']], draft.double, function (v) { draft.double = v; })),
-        points ? h('div', { class: 'calc' }, points, announces) : null),
+        bar,
+        h('section', { class: 'card', id: 'step1' },
+          h('h2', {}, '1. Кой обяви?'), seg(teamItems, draft.declarer, function (v) { draft.declarer = v; }, 'teams')),
+        st.s1 ? h('section', { class: 'card', id: 'step2' },
+          h('h2', {}, '2. Какво?'), contracts,
+          seg([[0, 'Без контра'], [1, 'Контра ×2'], [2, 'Реконтра ×4']], draft.double, function (v) { draft.double = v; })) : null,
+        points ? h('div', { class: 'calc' }, points, st.s3 ? announces : null) : null),
       h('footer', { class: 'stack' }, preview(g),
         btn('Запиши', 'btn primary big', saveDeal, { disabled: !dealReady() }))
     ];
@@ -446,7 +484,7 @@
 
   function preview(g) {
     if (!dealReady()) {
-      var missing = draft.declarer === null ? 'кой обяви' : !draft.contract ? 'какво е обявено' : 'точките';
+      var missing = draft.declarer === null ? 'кой обяви' : !draft.contract ? 'какво е обявено' : (draft.capo === null && draft.cardPoints === null) ? 'точките от картите' : 'анонсите – „Няма“ или „Има“';
       return h('div', { class: 'preview muted' }, 'Избери ' + missing);
     }
     var r = B.scoreDeal(draft, hangingBefore(g, view.index), g);
@@ -460,12 +498,13 @@
     return {
       type: 'normal', contract: draft.contract, declarer: draft.declarer, double: draft.double,
       cardPoints: draft.capo === null ? draft.cardPoints : null, capo: draft.capo,
-      announces: B.CONTRACTS[draft.contract].announces ? draft.announces : [{}, {}]
+      announces: B.CONTRACTS[draft.contract].announces && draft.annMode === 'some' ? draft.announces : [{}, {}]
     };
   }
 
   function saveDeal() {
     var g = game();
+    if (!dealReady()) { toast('Попълни всички стъпки.'); return; }
     if (view.index === null) g.deals.push(cleanDraft());
     else g.deals[view.index] = cleanDraft();
     save();
