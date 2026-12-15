@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Best Belot Scorer – преместено</title>
+<noscript><meta http-equiv="refresh" content="0; url=https://unholyhub.github.io/best-belot-scorer/"></noscript>
+<link rel="canonical" href="https://unholyhub.github.io/best-belot-scorer/">
+<script>
+  // Remove the old service worker and caches, then go to the new address.
+  (async function () {
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.filter(r => r.scope.indexOf('/belotscorer/') !== -1).map(r => r.unregister()));
+      }
+      if (window.caches) {
+        const keys = await caches.keys();
+        await Promise.all(keys.filter(k => k.indexOf('belot-') === 0).map(k => caches.delete(k)));
+      }
+    } catch (e) { /* ignore */ }
+    location.replace('https://unholyhub.github.io/best-belot-scorer/' + location.search + location.hash);
+  })();
+</script>
+<style>body{font-family:system-ui,sans-serif;background:#0f3d2e;color:#fff;text-align:center;padding:3rem 1rem}a{color:#fff}</style>
+</head>
+<body>
+<p>Best Belot Scorer се премести на нов адрес.</p>
+<p><a href="https://unholyhub.github.io/best-belot-scorer/">unholyhub.github.io/best-belot-scorer</a></p>
+</body>
+</html>
